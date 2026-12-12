@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Mobile layout: opens at phone size, not desktop size -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1026">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* If the phone browser is in "Desktop site" mode, scale the page back to phone size */
+(function(){
+  try {
+    var sw = Math.min(screen.width, screen.height), iw = window.innerWidth;
+    if (sw < 600 && iw > sw * 1.4 && matchMedia("(pointer:coarse)").matches){
+      document.documentElement.style.zoom = (iw / Math.max(sw, 360)).toFixed(3);
+    }
+  } catch(e){}
+})();
+</script>
+<style>
+:root{
+  --bg:#0b1026; --ink:#f4f7ff; --mute:#9fb0d9;
+  --a:#22d3ee; --b:#8b5cf6; --c:#f472b6; --ok:#34d399; --err:#fb7185;
+  --glass:rgba(255,255,255,.08); --line:rgba(255,255,255,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg);
+  min-height:100vh;min-height:100dvh;overflow-x:hidden;
+  display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+}
+/* Phone-width container, also on large screens */
+.wrap{width:100%;max-width:420px;position:relative;z-index:2}
+
+/* Background glow */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;will-change:transform}
+.b1{width:300px;height:300px;background:var(--b);top:-80px;left:-90px;animation:f1 14s ease-in-out infinite}
+.b2{width:280px;height:280px;background:var(--a);bottom:-90px;right:-80px;animation:f2 17s ease-in-out infinite}
+.b3{width:220px;height:220px;background:var(--c);top:45%;left:55%;animation:f3 20s ease-in-out infinite;opacity:.35}
+@keyframes f1{50%{transform:translate(90px,120px) scale(1.2)}}
+@keyframes f2{50%{transform:translate(-100px,-90px) scale(1.15)}}
+@keyframes f3{50%{transform:translate(-120px,80px) scale(.8)}}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:34px 34px;mask-image:radial-gradient(circle at 50% 40%,#000,transparent 75%);-webkit-mask-image:radial-gradient(circle at 50% 40%,#000,transparent 75%)}
+
+/* Card */
+.card{
+  background:var(--glass);border:1px solid var(--line);border-radius:28px;
+  padding:30px 22px 24px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25);
+  animation:rise .9s cubic-bezier(.2,.9,.25,1) both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.94)}to{opacity:1;transform:none}}
+
+/* Logo: spinning ring */
+.logo{width:84px;height:84px;margin:0 auto 14px;position:relative;display:grid;place-items:center}
+.logo::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,var(--a),var(--b),var(--c),var(--a));
+  animation:spin 4s linear infinite;
+  -webkit-mask:radial-gradient(circle,transparent 60%,#000 62%);mask:radial-gradient(circle,transparent 60%,#000 62%)}
+.logo::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1px dashed rgba(255,255,255,.25);animation:spin 14s linear infinite reverse}
+.logo svg{width:34px;height:34px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;animation:pulse 2.6s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.14)}}
+
+h1{text-align:center;font-size:25px;font-weight:700;letter-spacing:.2px;
+  background:linear-gradient(90deg,#fff,var(--a),var(--c),#fff);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:250% 0}}
+.sub{text-align:center;color:var(--mute);font-size:14px;margin:4px 0 20px;min-height:21px}
+
+/* Tabs */
+.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;background:rgba(0,0,0,.28);border-radius:16px;padding:4px;margin-bottom:20px}
+.tabs button{position:relative;z-index:1;background:none;border:0;color:var(--mute);font:600 15px 'Plus Jakarta Sans',sans-serif;padding:11px 0;border-radius:12px;cursor:pointer;transition:color .3s}
+.tabs button.on{color:#fff}
+.pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:12px;background:linear-gradient(135deg,var(--b),var(--a));box-shadow:0 6px 20px rgba(139,92,246,.5);transition:transform .45s cubic-bezier(.7,-.3,.3,1.3)}
+.tabs.reg .pill{transform:translateX(100%)}
+
+/* Fields */
+.extra{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .5s cubic-bezier(.2,.9,.25,1),opacity .4s}
+.extra>div{overflow:hidden}
+.reg .extra,.extra.show{grid-template-rows:1fr;opacity:1}
+.f{position:relative;margin-bottom:14px}
+.f input{width:100%;height:56px;background:rgba(255,255,255,.07);border:1.5px solid var(--line);border-radius:16px;
+  padding:20px 46px 6px 48px;color:#fff;font:500 16px 'Plus Jakarta Sans',sans-serif;outline:none;transition:border-color .3s,box-shadow .3s,background .3s}
+.f input:focus{border-color:var(--a);background:rgba(34,211,238,.08);box-shadow:0 0 0 4px rgba(34,211,238,.15)}
+.f label{position:absolute;left:48px;top:17px;color:var(--mute);font-size:15px;pointer-events:none;transition:.25s cubic-bezier(.2,.9,.25,1);transform-origin:left}
+.f input:focus+label,.f input:not(:placeholder-shown)+label{transform:translateY(-11px) scale(.76);color:var(--a)}
+.f .ic{position:absolute;left:16px;top:17px;width:22px;height:22px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+.f input:focus~.ic{stroke:var(--a)}
+.eye{position:absolute;right:6px;top:6px;width:44px;height:44px;background:none;border:0;cursor:pointer;display:grid;place-items:center}
+.eye svg{width:22px;height:22px;stroke:var(--mute);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.f.bad input{border-color:var(--err);animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+
+/* Button */
+.go{position:relative;width:100%;height:56px;border:0;border-radius:16px;cursor:pointer;overflow:hidden;
+  font:700 17px 'Plus Jakarta Sans',sans-serif;color:#fff;letter-spacing:.3px;
+  background:linear-gradient(120deg,var(--b),var(--a),var(--c),var(--b));background-size:300% 100%;animation:flow 6s linear infinite;
+  box-shadow:0 12px 30px rgba(139,92,246,.45);transition:transform .15s}
+.go:active{transform:scale(.97)}
+@keyframes flow{to{background-position:300% 0}}
+.go .rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.go .sp{display:none;width:24px;height:24px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;margin:auto;animation:spin .7s linear infinite}
+.go.load .tx{display:none}.go.load .sp{display:block}.go.load{pointer-events:none;opacity:.9}
+
+.foot{text-align:center;color:var(--mute);font-size:12.5px;margin-top:16px}
+
+/* Messages */
+.toast{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top));transform:translate(-50%,-250%);opacity:0;visibility:hidden;z-index:10;
+  max-width:92vw;padding:13px 20px;border-radius:16px;font:500 14.5px 'Plus Jakarta Sans',sans-serif;color:#fff;
+  background:rgba(20,26,56,.92);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .55s cubic-bezier(.2,1.3,.4,1),opacity .3s,visibility .55s}
+.toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+.toast.err{border-color:var(--err)}.toast.ok{border-color:var(--ok)}
+
+/* Success screen */
+.done{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .5s}
+.done.show{opacity:1;pointer-events:auto}
+.done div{text-align:center}
+.done svg{width:110px;height:110px}
+.done circle{fill:none;stroke:var(--ok);stroke-width:4;stroke-dasharray:300;stroke-dashoffset:300}
+.done path{fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60}
+.done.show circle{animation:dr .7s .1s forwards}.done.show path{animation:dr .5s .7s forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.done p{margin-top:14px;font-size:20px;font-weight:600}
+
+/* Forgot password, Gmail, extra views */
+.forgot-row{display:flex;justify-content:flex-end;margin:-6px 2px 14px}
+.reg .forgot-row{display:none}
+.lnk{background:none;border:0;color:var(--a);font:600 13.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;padding:4px 2px}
+.lnk:active{opacity:.7}
+.go.ghost{background:rgba(255,255,255,.08);box-shadow:none;animation:none;border:1px solid var(--line);margin-top:12px}
+.gbtn{width:100%;height:54px;border-radius:16px;border:0;background:#fff;color:#1f2937;font:700 16px 'Plus Jakarta Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.3);transition:transform .15s}
+.gbtn:active{transform:scale(.97)}
+.gbtn .sp{display:none;width:22px;height:22px;border:3px solid rgba(0,0,0,.18);border-top-color:#444;border-radius:50%;animation:spin .7s linear infinite}
+.gbtn.load svg,.gbtn.load .tx{display:none}.gbtn.load .sp{display:block}.gbtn.load{pointer-events:none}
+.vtx{text-align:center;color:var(--mute);font-size:14px;line-height:1.55;margin:0 4px 18px}
+.acct{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;margin-bottom:16px;border-radius:14px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);color:var(--ok);font-size:13.5px;font-weight:600;text-align:center;word-break:break-all}
+.vok{width:64px;height:64px;margin:0 auto 12px;display:block}
+.vok circle{fill:none;stroke:var(--ok);stroke-width:4}
+.vok path{fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+
+/* While typing: pause the heavy decorative animations so the keyboard stays smooth */
+body.typing .blob,body.typing .logo,body.typing .logo::after,body.typing .logo svg,body.typing .go,body.typing h1,body.typing .title{animation:none!important}
+body.typing .card{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(30,36,82,.78)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="grid"></div></div>
+
+<div class="wrap">
+  <div class="card">
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+    <h1 id="ttl">Welcome</h1>
+    <p class="sub" id="sub">Sign in to your account</p>
+
+    <div class="tabs" id="tabs">
+      <div class="pill"></div>
+      <button type="button" class="on" id="tLogin">Login</button>
+      <button type="button" id="tReg">Sign up</button>
+    </div>
+
+    <div id="form">
+      <!-- Shown only on sign up -->
+      <div class="extra"><div>
+        <div class="f" id="fName">
+          <input id="name" placeholder=" " autocomplete="name">
+          <label for="name">Your name</label>
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        </div>
+      </div></div>
+
+      <div class="f" id="fPhone">
+        <input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder=" " autocomplete="username">
+        <label for="phone">Mobile number</label>
+        <svg class="ic" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+      </div>
+
+      <div class="f" id="fPass">
+        <input id="pass" type="password" placeholder=" " autocomplete="current-password">
+        <label for="pass">Password</label>
+        <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+        <button type="button" class="eye" id="eye" aria-label="Show password">
+          <svg viewBox="0 0 24 24" id="eyeSvg"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+
+      <div class="forgot-row"><button type="button" class="lnk" id="forgot">Forgot password?</button></div>
+
+      <button type="button" class="go" id="go"><span class="tx" id="goTx">Log in</span><span class="sp"></span></button>
+    </div>
+
+    <!-- Forgot password -->
+    <div id="vReset" style="display:none">
+      <div id="rs1">
+        <p class="vtx">Verify with the Gmail linked to your account, then set a new password. You will still log in with your mobile number.</p>
+        <button type="button" class="gbtn" id="rsGoogle"><svg viewBox="0 0 48 48" width="22" height="22"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span class="tx">Verify with Gmail</span><span class="sp"></span></button>
+        <button type="button" class="go ghost" id="rsBack1"><span class="tx">Back to login</span><span class="sp"></span></button>
+      </div>
+      <div id="rs2" style="display:none">
+        <div class="acct" id="rsAcct"></div>
+        <div class="f" id="fNp"><input id="np" type="password" placeholder=" " autocomplete="new-password"><label for="np">New password</label><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div>
+        <div class="f" id="fNp2"><input id="np2" type="password" placeholder=" " autocomplete="new-password"><label for="np2">Confirm new password</label><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div>
+        <button type="button" class="go" id="rsSave"><span class="tx">Save new password</span><span class="sp"></span></button>
+        <button type="button" class="go ghost" id="rsBack2"><span class="tx">Cancel</span><span class="sp"></span></button>
+      </div>
+    </div>
+
+    <!-- After sign up: link Gmail -->
+    <div id="vLink" style="display:none">
+      <svg class="vok" viewBox="0 0 120 120"><circle cx="60" cy="60" r="48"/><path d="M38 62l16 16 30-34"/></svg>
+      <p class="vtx">Your account is ready. Link your Gmail so you can reset your password if you ever forget it. Login will still use your mobile number.</p>
+      <button type="button" class="gbtn" id="lkGo"><svg viewBox="0 0 48 48" width="22" height="22"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span class="tx">Link Gmail</span><span class="sp"></span></button>
+      <button type="button" class="go ghost" id="lkSkip"><span class="tx">Skip for now</span><span class="sp"></span></button>
+    </div>
+
+    <p class="foot">Your data is stored securely</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="done" id="done"><div>
+  <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48"/><path d="M38 62l16 16 30-34"/></svg>
+  <p id="doneTx">Logged in successfully</p>
+</div></div>
+
+<!-- Firebase (compat build works easily in phone files / WebView) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+/* ============================================================
+   ✏️ Fill in these values yourself
+   Firebase Console → Project settings → Your apps → Web app → firebaseConfig
+   ============================================================ */
+const firebaseConfig = {
+  apiKey:            "AIzaSyDUSQQmyOX36a7SHxiVGeXnv8H2eg9rah8",
+  authDomain:        "family-data-c0b60.firebaseapp.com",
+  projectId:         "family-data-c0b60",
+  storageBucket:     "family-data-c0b60.firebasestorage.app",
+  messagingSenderId: "799721317704",
+  appId:             "1:799721317704:web:42585aeacbfba7c7eb7f7d"
+};
+
+// ✏️ Page to open after login (your main app file)
+const HOME_PAGE = "dashboard.html";      // <- e.g. "home.html"
+
+// ✏️ Firestore collection where user data is saved
+const USERS_COLLECTION = "users";
+
+// This suffix is added after the mobile number to build the Firebase login ID (no need to change)
+const PHONE_DOMAIN = "@phone.login";
+/* ============================================================ */
+
+const $ = id => document.getElementById(id);
+let mode = "login", auth, db, hold = false;   // hold = true while Gmail linking / reset is in progress (no auto redirect)
+
+const configured = Object.values(firebaseConfig).every(v => v.trim() !== "");
+if (configured) {
+  firebase.initializeApp(firebaseConfig);
+  auth = firebase.auth();
+  db = firebase.firestore();
+  db.enablePersistence({synchronizeTabs:true}).catch(()=>{});   // offline support
+  auth.onAuthStateChanged(u => { if (u && HOME_PAGE && !hold) location.replace(HOME_PAGE); });
+}
+
+/* Messages */
+let tt;
+function toast(msg, type){
+  const t = $("toast"); t.textContent = msg; t.className = "toast show " + (type||"");
+  clearTimeout(tt); tt = setTimeout(()=> t.classList.remove("show"), 3600);
+}
+function bad(id){ const f=$(id); f.classList.remove("bad"); void f.offsetWidth; f.classList.add("bad"); setTimeout(()=>f.classList.remove("bad"),600); }
+
+/* Login / Sign up tabs */
+function setMode(m){
+  mode = m;
+  const reg = m === "reg";
+  $("tabs").classList.toggle("reg", reg);
+  $("form").classList.toggle("reg", reg);
+  $("tLogin").classList.toggle("on", !reg);
+  $("tReg").classList.toggle("on", reg);
+  $("goTx").textContent = reg ? "Create account" : "Log in";
+  $("ttl").textContent = reg ? "Create account" : "Welcome";
+  $("sub").textContent = reg ? "Enter a few details to get started" : "Sign in to your account";
+  $("pass").autocomplete = reg ? "new-password" : "current-password";
+}
+$("tLogin").onclick = () => setMode("login");
+$("tReg").onclick = () => setMode("reg");
+
+/* Show / hide password */
+$("eye").onclick = () => {
+  const p = $("pass"), show = p.type === "password";
+  p.type = show ? "text" : "password";
+  $("eyeSvg").innerHTML = show
+    ? '<path d="M3 3l18 18"/><path d="M10.600 6.100A9.900 9.900 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.200 3.900M6.600 6.600A17 17 0 002 12s4 7 10 7c1.600 0 3.100-.4 4.400-1.100"/><path d="M9.900 9.900a3 3 0 004.200 4.200"/>'
+    : '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+};
+
+/* Button ripple */
+$("go").addEventListener("pointerdown", e => {
+  const b = e.currentTarget, r = b.getBoundingClientRect(), s = document.createElement("span");
+  const d = Math.max(r.width, r.height) / 4;
+  s.className = "rip"; s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+  b.appendChild(s); setTimeout(()=>s.remove(), 650);
+});
+
+/* Error messages */
+function errMsg(c){
+  return ({
+    "auth/invalid-email":"Mobile number is not valid",
+    "auth/user-not-found":"No account found for this number",
+    "auth/wrong-password":"Wrong password",
+    "auth/invalid-credential":"Wrong mobile number or password",
+    "auth/email-already-in-use":"An account already exists for this number",
+    "auth/weak-password":"Password must be at least 6 characters",
+    "auth/network-request-failed":"Check your internet connection",
+    "auth/too-many-requests":"Too many attempts, try again later",
+    "auth/popup-closed-by-user":"Gmail window was closed",
+    "auth/cancelled-popup-request":"Gmail window was closed",
+    "auth/popup-blocked":"Popup was blocked. Allow popups and try again",
+    "auth/operation-not-supported-in-this-environment":"Gmail sign-in does not work in this preview. Open the hosted https page in your browser",
+    "auth/unauthorized-domain":"This website is not allowed for Gmail sign-in (add it in Firebase > Authentication > Settings > Authorized domains)",
+    "auth/operation-not-allowed":"Google sign-in is not turned on in Firebase yet",
+    "auth/credential-already-in-use":"This Gmail is already linked to another account",
+    "auth/provider-already-linked":"A Gmail is already linked to this account",
+    "auth/requires-recent-login":"Please verify with Gmail again",
+    "permission-denied":"Not allowed to save data (check Firestore Rules)"
+  })[c] || "Something went wrong, please try again";
+}
+
+function finish(text){
+  try { localStorage.setItem("app_pw", $("pass").value); } catch(e){}   // kept on this device only, shown in the dashboard profile
+  $("doneTx").textContent = text;
+  $("done").classList.add("show");
+  setTimeout(()=>{ if (HOME_PAGE) location.replace(HOME_PAGE); else $("done").classList.remove("show"); }, 1800);
+}
+
+/* Main action */
+$("go").onclick = async () => {
+  const pass = $("pass").value;
+  const name = $("name").value.trim();
+  // Last 10 digits are used (+91 or 0 prefix is fine)
+  const digits = $("phone").value.replace(/\D/g,"");
+  const phone = digits.slice(-10);
+  const email = phone + PHONE_DOMAIN;   // login ID used inside Firebase
+
+  if (!configured){ toast("Add your Firebase config at the top of the code first", "err"); return; }
+  if (mode === "reg" && !name){ bad("fName"); return toast("Enter your name","err"); }
+  if (digits.length < 10){ bad("fPhone"); return toast("Enter a 10-digit mobile number","err"); }
+  if (pass.length < 6){ bad("fPass"); return toast("Password must be at least 6 characters","err"); }
+
+  $("go").classList.add("load");
+  try {
+    if (mode === "reg"){
+      hold = true;
+      const cred = await auth.createUserWithEmailAndPassword(email, pass);
+      await db.collection(USERS_COLLECTION).doc(cred.user.uid).set({
+        name, phone,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        lastLogin: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      show("link");   // next: optional Gmail link
+    } else {
+      const cred = await auth.signInWithEmailAndPassword(email, pass);
+      await db.collection(USERS_COLLECTION).doc(cred.user.uid)
+        .set({ lastLogin: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true });
+      finish("Logged in successfully");
+    }
+  } catch (e) {
+    console.error(e);
+    toast(errMsg(e.code), "err");
+    if (mode === "reg") hold = false;
+    if (mode === "login") bad("fPass");
+  } finally {
+    $("go").classList.remove("load");
+  }
+};
+
+setMode("login");
+
+
+/* ---------- Views: main / forgot password / link Gmail ---------- */
+function show(v){
+  $("tabs").style.display = v === "main" ? "" : "none";
+  $("form").style.display = v === "main" ? "" : "none";
+  $("vReset").style.display = v === "reset" ? "block" : "none";
+  $("vLink").style.display = v === "link" ? "block" : "none";
+  if (v === "main") setMode(mode);
+  else if (v === "reset"){
+    $("ttl").textContent = "Reset password"; $("sub").textContent = "Verify your Gmail to continue";
+    $("rs1").style.display = "block"; $("rs2").style.display = "none"; $("np").value = $("np2").value = "";
+  } else { $("ttl").textContent = "Account created"; $("sub").textContent = "One last step"; }
+}
+const gProvider = () => { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt: "select_account"}); return p; };
+const mask = p => p ? p.slice(0, 2) + "\u2022\u2022\u2022\u2022\u2022\u2022" + p.slice(-2) : "";
+
+/* Link Gmail right after sign up (login still uses the mobile number) */
+$("lkGo").onclick = async () => {
+  const u = auth && auth.currentUser, b = $("lkGo"); if (!u) return;
+  b.classList.add("load");
+  try {
+    const r = await u.linkWithPopup(gProvider());
+    const g = (r.user.providerData || []).find(x => x.providerId === "google.com");
+    await db.collection(USERS_COLLECTION).doc(u.uid).set({gmail: g ? g.email : "", gmailLinkedAt: firebase.firestore.FieldValue.serverTimestamp()}, {merge: true});
+    toast("Gmail linked", "ok"); hold = false; finish("Account created");
+  } catch (e){ console.error(e); toast(errMsg(e.code), "err"); }
+  finally { b.classList.remove("load"); }
+};
+$("lkSkip").onclick = () => { hold = false; finish("Account created"); };
+
+/* Forgot password: verify Gmail, then set a new password */
+$("forgot").onclick = () => show("reset");
+async function cancelReset(){
+  try { if (auth && auth.currentUser) await auth.signOut(); } catch (e){}
+  hold = false; show("main");
+}
+$("rsBack1").onclick = cancelReset; $("rsBack2").onclick = cancelReset;
+
+$("rsGoogle").onclick = async () => {
+  if (!configured) return toast("Add your Firebase config at the top of the code first", "err");
+  const b = $("rsGoogle"); b.classList.add("load"); hold = true;
+  try {
+    const r = await auth.signInWithPopup(gProvider());
+    const hasPw = (r.user.providerData || []).some(x => x.providerId === "password");
+    if ((r.additionalUserInfo && r.additionalUserInfo.isNewUser) || !hasPw){
+      // this Gmail is not linked to any account: remove the stray Google-only user that was just created
+      if (r.additionalUserInfo && r.additionalUserInfo.isNewUser){ try { await r.user.delete(); } catch (e){ try { await auth.signOut(); } catch (e2){} } }
+      else { try { await auth.signOut(); } catch (e){} }
+      hold = false; toast("This Gmail is not linked to any account", "err"); return;
+    }
+    let phone = "";
+    try { const d = await db.collection(USERS_COLLECTION).doc(r.user.uid).get(); phone = d.exists ? (d.data().phone || "") : ""; } catch (e){}
+    if (!phone){ const m = (r.user.email || "").match(/^(\d{10})@/); phone = m ? m[1] : ""; }
+    $("rsAcct").textContent = phone ? "Account found: " + mask(phone) : "Account found";
+    $("rs1").style.display = "none"; $("rs2").style.display = "block";
+  } catch (e){ console.error(e); hold = false; toast(errMsg(e.code), "err"); }
+  finally { b.classList.remove("load"); }
+};
+
+$("rsSave").onclick = async () => {
+  const a = $("np").value, c = $("np2").value, u = auth && auth.currentUser;
+  if (!u){ toast("Please verify with Gmail again", "err"); return show("reset"); }
+  if (a.length < 6){ bad("fNp"); return toast("Password must be at least 6 characters", "err"); }
+  if (a !== c){ bad("fNp2"); return toast("Both passwords must match", "err"); }
+  const b = $("rsSave"); b.classList.add("load");
+  try {
+    await u.updatePassword(a);
+    try { await db.collection(USERS_COLLECTION).doc(u.uid).set({lastLogin: firebase.firestore.FieldValue.serverTimestamp()}, {merge: true}); } catch (e){}
+    $("pass").value = a; hold = false; finish("Password changed");
+  } catch (e){
+    console.error(e);
+    if (e.code === "auth/requires-recent-login"){ try { await auth.signOut(); } catch (e2){} hold = false; show("reset"); }
+    toast(errMsg(e.code), "err");
+  } finally { b.classList.remove("load"); }
+};
+
+// Mobile number: digits only, max 10 (pasted +91 / 0 prefix is trimmed)
+$("phone").addEventListener("input", e => {
+  let d = e.target.value.replace(/\D/g, "");
+  if (d.length > 10) d = (e.inputType === "insertFromPaste") ? d.slice(-10) : d.slice(0, 10);
+  if (e.target.value !== d) e.target.value = d;
+});
+
+// Typing mode: pause heavy animations while an input is focused
+document.addEventListener("focusin", e => { if (e.target.matches("input")) document.body.classList.add("typing"); });
+document.addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement || !document.activeElement.matches("input")) document.body.classList.remove("typing"); }, 50));
+</script>
+</body>
+</html>
