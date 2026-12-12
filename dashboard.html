@@ -2248,8 +2248,7 @@ async function doShare(photosOnly){
       shMsg(files.length ? "Only the text was shared \u2013 this browser cannot attach photos" + (lastErr ? " (" + (lastErr.name || "error") + ")" : "") + ". Tap \u201CSave photo\u201D and send it from your gallery." : "", !!files.length);
     } else {
       const ok = await copyText(text); if (ok) logShare("copy", 0, false);
-      shMsg("This browser/preview has no share option. Details " + (ok ? "copied" : "could not be copied") + ". Open the site in Chrome to share, or tap \u201CSave photo\u201D.", true);
-    }
+      shMsg(ok ? "\u2705 Details copied. Paste them in WhatsApp / any app." : "Could not copy details. Open the site in Chrome.", !ok);
   } catch(e){ if (e && e.name === "AbortError") return; console.error(e); shMsg("Could not share (" + (e && e.name || "error") + ")", true); }
 }
 function savePhotos(){
